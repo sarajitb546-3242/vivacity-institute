@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vivacity Institute — 25 GK Hard Mock (Bilingual)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    .wrap { max-width: 780px; margin: 16px auto; padding: 12px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 16px; }
+    .top { position: sticky; top: 0; z-index: 10; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #334155; padding: 10px 0 12px; }
+    .meta { font-size: 13px; color: #cbd5e1; margin-top: 3px; }
+    .timer { font-size: 20px; font-weight: 800; background: #0f172a; padding: 8px 12px; border-radius: 10px; border: 1px solid #334155; white-space: nowrap; }
+    .qbox { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #334155; }
+    .q-title { margin: 0 0 10px; font-size: 16px; line-height: 1.45; }
+    .bn-sub { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: #cbd5e1; }
+    .opt { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 12px; border-radius: 9px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 15px; line-height: 1.35; }
+    .opt-bn { display: block; margin-top: 3px; font-size: 13px; color: #94a3b8; }
+    .opt:disabled { opacity: 0.85; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .btn { padding: 12px 16px; border: 0; border-radius: 9px; font-weight: 700; font-size: 15px; }
+    .btn-submit { background: #22c55e; color: #052e16; }
+    .btn-submit:disabled { background: #475569; color: #cbd5e1; }
+    .btn-reset { background: #334155; color: #f8fafc; }
+    .result { margin-top: 16px; padding: 14px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <div>
+          <h2 style="margin:0;font-size:20px;">Vivacity Institute</h2>
+          <div class="meta">25 GK Hard Mock • 15:00 • +2 / -0.5</div>
+        </div>
+        <div class="timer" id="timer">15:00</div>
+      </div>
+      <div id="quiz"></div>
+      <div class="actions">
+        <button class="btn btn-submit" id="submitBtn">Submit Test</button>
+        <button class="btn btn-reset" id="resetBtn" type="button">Reset Test</button>
+      </div>
+      <div id="result" class="result" style="display:none;"></div>
+    </div>
+  </div>
+  <script>
+    const DURATION_SEC = 15 * 60;
+    const POS_MARK = 2;
+    const NEG_MARK = 0.5;
+
+    const rawQuestions = `
+Q: By which Constitutional Amendment Act were Fundamental Duties added to the Constitution of India?
+Q_BN: কততম সংবিধান সংশোধনের মাধ্যমে 'মৌলিক কর্তব্য' ভারতের সংবিধানে যুক্ত হয়?
+A: 42nd Amendment
+A_BN: ৪২তম সংশোধনী
+B: 44th Amendment
+B_BN: ৪৪তম সংশোধনী
+C: 52nd Amendment
+C_BN: ৫২তম সংশোধনী
+D: 61st Amendment
+D_BN: ৬১তম সংশোধনী
+ANS: A
+
+Q: Under which Article of the Constitution of India can the President promulgate an Ordinance?
+Q_BN: ভারতের সংবিধানের কোন অনুচ্ছেদ অনুযায়ী রাষ্ট্রপতি অধ্যাদেশ জারি করতে পারেন?
+A: Article 72
+A_BN: অনুচ্ছেদ ৭২
+B: Article 108
+B_BN: অনুচ্ছেদ ১০৮
+C: Article 123
+C_BN: অনুচ্ছেদ ১২৩
+D: Article 213
+D_BN: অনুচ্ছেদ ২১৩
+ANS: C
+
+Q: During whose Governor-Generalship were both Indian Railways and the first telegraph line introduced?
+Q_BN: কোন গভর্নর-জেনারেলের আমলে ভারতীয় রেলওয়ে ও প্রথম টেলিগ্রাফ লাইন—উভয়ই শুরু হয়েছিল?
+A: Lord Curzon
+A_BN: লর্ড কার্জন
+B: Lord Ripon
+B_BN: লর্ড রিপন
+C: Lord Dalhousie
+C_BN: লর্ড ডালহৌসি
+D: Lord Wellesley
+D_BN: লর্ড ওয়েলেসলি
+ANS: C
+
+Q: Who founded the 'Satyashodhak Samaj'?
+Q_BN: 'সত্যশোধক সমাজ' কে প্রতিষ্ঠা করেছিলেন?
+A: Gopal Hari Deshmukh
+A_BN: গোপাল হরি দেশমুখ
+B: Jyotirao Phule
+B_BN: জ্যোতিরাও ফুলে
+C: B. R. Ambedkar
+C_BN: বি. আর. আম্বেদকর
+D: E. V. Ramasamy
+D_BN: ই. ভি. রামাস্বামী
+ANS: B
+
+Q: In which year did the 'Surat Split' take place?
+Q_BN: কোন সালে 'সুরাট বিভাজন' ঘটে?
+A: 1905
+A_BN: ১৯০৫
+B: 1906
+B_BN: ১৯০৬
+C: 1907
+C_BN: ১৯০৭
+D: 1911
+D_BN: ১৯১১
+ANS: C
+
+Q: Which of the following rivers does NOT originate in the Western Ghats and flow eastwards?
+Q_BN: নিচের কোন নদীটি পশ্চিমঘাট পর্বত থেকে উৎপন্ন হয়ে পূর্বদিকে প্রবাহিত নয়?
+A: Godavari
+A_BN: গোদাবরী
+B: Krishna
+B_BN: কৃষ্ণা
+C: Narmada
+C_BN: নর্মদা
+D: Kaveri
+D_BN: কাবেরী
+ANS: C
+
+Q: Which strait separates India from Sri Lanka?
+Q_BN: কোন প্রণালী ভারত ও শ্রীলঙ্কাকে পৃথক করেছে?
+A: Sunda Strait
+A_BN: সুন্দা প্রণালী
+B: Palk Strait
+B_BN: পক প্রণালী
+C: Bering Strait
+C_BN: বেরিং প্রণালী
+D: Strait of Malacca
+D_BN: মালাক্কা প্রণালী
+ANS: B
+
+Q: Karwar and Mormugao ports are located along which coast?
+Q_BN: কারওয়া ও মরমুগাও বন্দর কোন উপকূলে অবস্থিত?
+A: Coromandel Coast
+A_BN: করমণ্ডল উপকূল
+B: Malabar Coast
+B_BN: মালাবার উপকূল
+C: Konkan Coast
+C_BN: কোঙ্কণ উপকূল
+D: Utkal Coast
+D_BN: উৎকল উপকূল
+ANS: C
+
+Q: Which cloud type is known as a thundercloud that causes heavy rain and storms?
+Q_BN: কোন মেঘকে বজ্রমেঘ বলা হয়, যা ভারী বর্ষণ ও ঝড় ঘটায়?
+A: Cirrus
+A_BN: সিরাস
+B: Cumulonimbus
+B_BN: কিউমুলোনিম্বাস
+C: Stratus
+C_BN: স্ট্র্যাটাস
+D: Altocumulus
+D_BN: অল্টোকিউমুলাস
+ANS: B
+
+Q: In which Indian state are Loktak Lake and Keibul Lamjao National Park located?
+Q_BN: ভারতের কোন রাজ্যে লোকটাক হ্রদ ও কেইবুল লামজাও জাতীয় উদ্যান অবস্থিত?
+A: Tripura
+A_BN: ত্রিপুরা
+B: Manipur
+B_BN: মণিপুর
+C: Meghalaya
+C_BN: মেঘালয়
+D: Arunachal Pradesh
+D_BN: অরুণাচল প্রদেশ
+ANS: B
+
+Q: What is the total number of members in the RBI Monetary Policy Committee (MPC)?
+Q_BN: RBI-এর মনিটারি পলিসি কমিটিতে মোট সদস্য সংখ্যা কত?
+A: 4
+A_BN: ৪
+B: 5
+B_BN: ৫
+C: 6
+C_BN: ৬
+D: 8
+D_BN: ৮
+ANS: C
+
+Q: Raising the repo rate generally leads to which of the following?
+Q_BN: রেপো রেট বাড়ানো হলে সাধারণত কী ঘটে?
+A: Lower loan interest rates
+A_BN: ঋণের সুদ কমে
+B: Higher market liquidity
+B_BN: বাজারে তারল্য বাড়ে
+C: Downward pressure on inflation
+C_BN: মুদ্রাস্ফীতি নিয়ন্ত্রণে চাপ পড়ে
+D: Mandatory currency devaluation
+D_BN: টাকা অবমূল্যায়ন বাধ্যতামূলক হয়
+ANS: C
+
+Q: In which Five-Year Plan was the slogan 'Garibi Hatao' associated?
+Q_BN: কোন পঞ্চবার্ষিকী পরিকল্পনায় 'গড়িবী হঠাও' স্লোগান যুক্ত ছিল?
+A: Third Plan
+A_BN: তৃতীয় পরিকল্পনা
+B: Fourth Plan
+B_BN: চতুর্থ পরিকল্পনা
+C: Fifth Plan
+C_BN: পঞ্চম পরিকল্পনা
+D: Sixth Plan
+D_BN: ষষ্ঠ পরিকল্পনা
+ANS: C
+
+Q: Who is the Chairperson of the GST Council?
+Q_BN: GST কাউন্সিলের চেয়ারপার্সন কে?
+A: RBI Governor
+A_BN: RBI গভর্নর
+B: Prime Minister
+B_BN: প্রধানমন্ত্রী
+C: Union Finance Minister
+C_BN: কেন্দ্রীয় অর্থমন্ত্রী
+D: Vice-Chairperson of NITI Aayog
+D_BN: নীতি আয়োগের ভাইস-চেয়ারম্যান
+ANS: C
+
+Q: The Lorenz Curve is associated with measuring which of the following?
+Q_BN: লরেন্স কার্ভ কী পরিমাপের সাথে যুক্ত?
+A: Unemployment rate
+A_BN: বেকারত্বের হার
+B: Income or wealth inequality
+B_BN: আয় বা সম্পদের বৈষম্য
+C: Population density
+C_BN: জনসংখ্যার ঘনত্ব
+D: Fiscal deficit
+D_BN: রাজস্ব ঘাটতি
+ANS: B
+
+Q: What is the minimum height of a plane mirror required to see the full image of an object?
+Q_BN: সমতল দর্পণে সম্পূর্ণ প্রতিবিম্ব দেখতে দর্পণের ন্যূনতম উচ্চতা কত?
+A: Equal to the object
+A_BN: বস্তুর সমান
+B: Half of the object
+B_BN: বস্তুর অর্ধেক
+C: One-fourth of the object
+C_BN: বস্তুর এক-চতুর্থাংশ
+D: Twice the object
+D_BN: বস্তুর দ্বিগুণ
+ANS: B
+
+Q: 'Henry' is the SI unit of which physical quantity?
+Q_BN: কোন রাশির SI একক হেনরি?
+A: Capacitance
+A_BN: ধারকত্ব
+B: Inductance
+B_BN: আবেশাঙ্ক
+C: Resistance
+C_BN: রোধ
+D: Magnetic flux
+D_BN: চুম্বক ফ্লাক্স
+ANS: B
+
+Q: Elements in the same group of the modern periodic table generally share the same what?
+Q_BN: আধুনিক পর্যায় সারণিতে একই গ্রুপের মৌলগুলোর সাধারণত কী একই থাকে?
+A: Atomic mass
+A_BN: পারমাণবিক ভর
+B: Valence electrons
+B_BN: যোজ্যতা ইলেকট্রন সংখ্যা
+C: Number of shells
+C_BN: কক্ষপথ সংখ্যা
+D: Neutron count
+D_BN: নিউট্রন সংখ্যা
+ANS: B
+
+Q: Isotopes of an element differ from one another in the number of which particle?
+Q_BN: আইসোটোপগুলি পরস্পরের থেকে কীসে ভিন্ন?
+A: Protons
+A_BN: প্রোটন সংখ্যা
+B: Electrons
+B_BN: ইলেকট্রন সংখ্যা
+C: Neutrons
+C_BN: নিউট্রন সংখ্যা
+D: Atomic number
+D_BN: পারমাণবিক সংখ্যা
+ANS: C
+
+Q: Which human hormone lowers blood sugar levels?
+Q_BN: মানবদেহের কোন হরমোন রক্তে শর্করার মাত্রা কমায়?
+A: Glucagon
+A_BN: গ্লুকাগন
+B: Insulin
+B_BN: ইনসুলিন
+C: Adrenaline
+C_BN: অ্যাড্রিনালিন
+D: Thyroxine
+D_BN: থাইরক্সিন
+ANS: B
+
+Q: Which enzyme helps in protein digestion in the stomach?
+Q_BN: পাকস্থলিতে প্রোটিন পরিপাকে সাহায্য করে কোন এনজাইম?
+A: Amylase
+A_BN: অ্যামাইলেজ
+B: Pepsin
+B_BN: পেপসিন
+C: Lipase
+C_BN: লাইপেজ
+D: Maltase
+D_BN: মল্টেজ
+ANS: B
+
+Q: What does 'Blank Verse' mean?
+Q_BN: 'ব্লাঙ্ক ভার্স' বলতে কী বোঝায়?
+A: Unrhythmic prose
+A_BN: ছন্দহীন গদ্য
+B: Unrhymed verse with regular meter
+B_BN: অন্ত্যমিলহীন নির্দিষ্ট ছন্দবদ্ধ পদ্য
+C: Sonnet
+C_BN: সনেট
+D: Satire
+D_BN: ব্যঙ্গকাব্য
+ANS: B
+
+Q: After how many years is the Finance Commission of India constituted?
+Q_BN: ভারতের ফিনান্স কমিশন কত বছর অন্তর গঠিত হয়?
+A: 3 years
+A_BN: ৩ বছর
+B: 4 years
+B_BN: ৪ বছর
+C: 5 years
+C_BN: ৫ বছর
+D: 6 years
+D_BN: ৬ বছর
+ANS: C
+
+Q: The Ramsar Convention is related to the conservation of what?
+Q_BN: রামসার কনভেনশন কিসের সংরক্ষণের সাথে সম্পর্কিত?
+A: Coral reefs
+A_BN: প্রবাল প্রাচীর
+B: Wetlands
+B_BN: জলাভূমি
+C: Mangroves
+C_BN: ম্যানগ্রোভ
+D: Glaciers
+D_BN: হিমবাহ
+ANS: B
+
+Q: 'Operation Flood' is associated with which sector?
+Q_BN: অপারেশন ফ্লাড কোন ক্ষেত্রের সাথে যুক্ত?
+A: Fisheries
+A_BN: মৎস্য চাষ
+B: Milk production
+B_BN: দুগ্ধ উৎপাদন
+C: Oilseeds
+C_BN: তৈলবীজ
+D: Coal mining
+D_BN: কয়লা খনন
+ANS: B
+`;
+
+    const map = { A: 0, B: 1, C: 2, D: 3 };
+    const questions = rawQuestions.trim().split(/\n\s*\n/).map(block => {
+      const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+      const get = p => lines.find(l => l.toUpperCase().startsWith(p + ":"))?.slice(p.length + 1).trim() || "";
+      return {
+        q: get("Q"),
+        qBn: get("Q_BN"),
+        opts: [
+          { en: get("A"), bn: get("A_BN") },
+          { en: get("B"), bn: get("B_BN") },
+          { en: get("C"), bn: get("C_BN") },
+          { en: get("D"), bn: get("D_BN") }
+        ],
+        ans: map[get("ANS").toUpperCase()] ?? 0
+      };
+    });
+
+    let over = false, secLeft = DURATION_SEC, timerId = null;
+    const quizEl = document.getElementById("quiz");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultEl = document.getElementById("result");
+    const timerEl = document.getElementById("timer");
+    const picked = {};
+
+    function renderTimer() {
+      timerEl.textContent = `${String((secLeft / 60) | 0).padStart(2, "0")}:${String(secLeft % 60).padStart(2, "0")}`;
+    }
+
+    function renderQuiz() {
+      quizEl.innerHTML = "";
+      questions.forEach((item, i) => {
+        const box = document.createElement("div");
+        box.className = "qbox";
+        box.innerHTML = `<p class="q-title"><b>${i + 1}. ${item.q}</b><span class="bn-sub">${item.qBn}</span></p>`;
+        item.opts.forEach((op, idx) => {
+          const b = document.createElement("button");
+          b.className = "opt";
+          b.innerHTML = `${String.fromCharCode(65 + idx)}. ${op.en}<span class="opt-bn">${op.bn}</span>`;
+          b.onclick = () => {
+            if (over) return;
+            picked[i] = idx;
+            [...box.querySelectorAll(".opt")].forEach(x => x.style.borderColor = "#334155");
+            b.style.borderColor = "#22c55e";
+          };
+          box.appendChild(b);
+        });
+        quizEl.appendChild(box);
+      });
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      secLeft = DURATION_SEC;
+      renderTimer();
+      timerId = setInterval(() => {
+        if (over) { clearInterval(timerId); return; }
+        secLeft--;
+        renderTimer();
+        if (secLeft <= 0) { clearInterval(timerId); finish(true); }
+      }, 1000);
+    }
+
+    function finish(auto = false) {
+      if (over) return;
+      over = true;
+      clearInterval(timerId);
+      submitBtn.disabled = true;
+      document.querySelectorAll(".opt").forEach(b => b.disabled = true);
+
+      let score = 0, correct = 0, wrong = 0, skipped = 0;
+      const review = [];
+      questions.forEach((q, i) => {
+        const ansLetter = String.fromCharCode(65 + q.ans);
+        if (picked[i] === undefined) {
+          skipped++;
+          review.push(`Q${i + 1}: Skipped (${ansLetter})`);
+        } else if (picked[i] === q.ans) {
+          correct++;
+          score += POS_MARK;
+        } else {
+          wrong++;
+          score -= NEG_MARK;
+          review.push(`Q${i + 1}: Wrong (${ansLetter})`);
+        }
+      });
+
+      resultEl.style.display = "block";
+      resultEl.innerHTML = `
+        <div><b>${auto ? "Time Up — Auto Submitted" : "Test Submitted"}</b></div>
+        <div><b>Score: ${score}</b> / ${questions.length * POS_MARK}</div>
+        <div>Correct: ${correct} | Wrong: ${wrong} | Unattempted: ${skipped}</div>
+        ${review.length ? `<div style="margin-top:8px;font-size:13px;color:#cbd5e1;">${review.join(" • ")}</div>` : ""}
+      `;
+    }
+
+    resetBtn.onclick = () => {
+      over = false;
+      Object.keys(picked).forEach(k => delete picked[k]);
+      submitBtn.disabled = false;
+      resultEl.style.display = "none";
+      renderQuiz();
+      startTimer();
+    };
+
+    submitBtn.onclick = () => finish(false);
+    renderQuiz();
+    startTimer();
+  </script>
+</body>
+</html>
